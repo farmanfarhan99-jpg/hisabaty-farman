@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیستەمی فرمان</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #3498db; --success: #27ae60; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 15px; margin: 0; }
+        .container { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 400px; border-top: 10px solid var(--primary); }
+        h2 { text-align: center; color: var(--primary); margin-bottom: 25px; font-size: 20px; }
+        .input-group { margin-bottom: 18px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; font-size: 14px; }
+        input { width: 100%; padding: 14px; border: 2px solid #e0e0e0; border-radius: 12px; font-size: 16px; box-sizing: border-box; }
+        .date-roll { display: flex; gap: 5px; background: #f0f0f0; padding: 8px; border-radius: 12px; direction: ltr; }
+        select { padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-size: 14px; flex: 1; background: white; }
+        .results-panel { background: #f1f5f9; padding: 18px; border-radius: 15px; margin-top: 20px; border: 1px solid #cbd5e1; }
+        .res-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px; }
+        .total-box { background: #dcfce7; border: 2px solid var(--success); color: #166534; padding: 20px; border-radius: 12px; text-align: center; margin-top: 20px; }
+        .footer { margin-top: 25px; text-align: center; color: #7f8c8d; font-size: 14px; border-top: 1px solid #eee; width: 100%; padding-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>سیستەمی حیساباتی غەرامە</h2>
+    
+    <div class="input-group">
+        <label>بڕی پارەی مانگانە:</label>
+        <input type="tel" id="money" value="450,000" oninput="formatAndCalc(this)">
+    </div>
+
+    <div class="input-group">
+        <label>بەرواری دەستپێک (ڕۆڵ):</label>
+        <div class="date-roll">
+            <select id="sY" onchange="calculate()"></select>
+            <select id="sM" onchange="calculate()"></select>
+            <select id="sD" onchange="calculate()"></select>
+        </div>
+    </div>
+
+    <div class="input-group">
+        <label>بەرواری کۆتایی (ڕۆڵ):</label>
+        <div class="date-roll">
+            <select id="eY" onchange="calculate()"></select>
+            <select id="eM" onchange="calculate()"></select>
+            <select id="eD" onchange="calculate()"></select>
+        </div>
+    </div>
+
+    <div class="results-panel">
+        <div class="res-row"><span>ژمارەی مانگەکان:</span><span id="outMonths" style="font-weight:bold;">0</span></div>
+        <div class="res-row"><span>مجموع اشتراکات:</span><span id="outSubs" style="font-weight:bold;">0</span></div>
+        <div class="res-row"><span>کۆی غەرامە:</span><span id="outFine" style="font-weight:bold; color:#e74c3c;">0</span></div>
+        
+        <div class="total-box">
+            <div>کۆی گشتی بۆ پارەدان</div>
+            <span id="outTotal" style="font-size:28px; font-weight:900;">0</span> <small>دینار</small>
+        </div>
+    </div>
+</div>
+
+<div class="footer">
+    دروستکەری ئەم سیستمە
+    <div style="color: #2c3e50; font-weight: bold; font-size: 16px;">فرمان</div>
+</div>
+
+<script>
+    function setup() {
+        const sy=document.getElementById('sY'), ey=document.getElementById('eY'), sm=document.getElementById('sM'), em=document.getElementById('eM'), sd=document.getElementById('sD'), ed=document.getElementById('eD');
+        for(let i=2000; i<=2040; i++){ sy.add(new Option(i,i)); ey.add(new Option(i,i)); }
+        for(let i=1; i<=12; i++){ sm.add(new Option(i,i)); em.add(new Option(i,i)); }
+        for(let i=1; i<=31; i++){ sd.add(new Option(i,i)); ed.add(new Option(i,i)); }
+        sy.value=2025; sm.value=1; sd.value=1;
+        const t=new Date(); ey.value=t.getFullYear(); em.value=t.getMonth()+1; ed.value=t.getDate();
+        calculate();
+    }
+
+    function formatAndCalc(el) {
+        let val = el.value.replace(/[^\d]/g, '');
+        if (val !== "") el.value = Number(val).toLocaleString();
+        calculate();
+    }
+
+    function calculate() {
+        const money = parseFloat(document.getElementById('money').value.replace(/,/g,'')) || 0;
+        const d1 = new Date(document.getElementById('sY').value, document.getElementById('sM').value-1, document.getElementById('sD').value);
+        const d2 = new Date(document.getElementById('eY').value, document.getElementById('eM').value-1, document.getElementById('eD').value);
+        
+        let months = (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+        if(months < 0) months = 0;
+
+        const fee = money * 0.17;
+        const totalSubs = fee * months;
+        let fine = 0;
+        if(months > 1) {
+            for(let i=1; i<months; i++) { fine += fee * (i * 0.02); }
+        }
+
+        document.getElementById('outMonths').innerText = months;
+        document.getElementById('outSubs').innerText = Math.round(totalSubs).toLocaleString();
+        document.getElementById('outFine').innerText = Math.round(fine).toLocaleString();
+        document.getElementById('outTotal').innerText = Math.round(totalSubs + fine).toLocaleString();
+    }
+
+    window.onload = setup;
+</script>
+</body>
+</html>
